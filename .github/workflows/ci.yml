@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Package.swift'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Package.swift'
+      - '.github/workflows/ci.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on ${{ matrix.platform }}
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        platform: [macOS, iOS, visionOS]
+        include:
+          - platform: macOS
+            destination: 'platform=macOS'
+          - platform: iOS
+            destination: 'platform=iOS Simulator,name=iPhone 17 Pro'
+          - platform: visionOS
+            destination: 'platform=visionOS Simulator,name=Apple Vision Pro'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.1.1
+        run: sudo xcode-select -s /Applications/Xcode_26.1.1.app
+
+      - name: Run tests
+        env:
+          DESTINATION: ${{ matrix.destination }}
+        run: |
+          xcodebuild test \
+            -scheme SimpleRSSFeedView \
+            -destination "$DESTINATION" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            -skipPackagePluginValidation
