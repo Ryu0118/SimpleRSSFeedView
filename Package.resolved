@@ -1,0 +1,24 @@
+{
+  "originHash" : "ea33cb9173b2b47152b289fd154549d60870005a7d246b7d5994826ac6f5177e",
+  "pins" : [
+    {
+      "identity" : "ogptoolbox",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Ryu0118/OGPToolBox.git",
+      "state" : {
+        "revision" : "4671dfde4aa635388abbb98d9b9118b13ca017ef",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "rsskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Ryu0118/RSSKit.git",
+      "state" : {
+        "revision" : "ea9d633280670f658917cdcbc414494be92c341b",
+        "version" : "0.2.0"
+      }
+    }
+  ],
+  "version" : 3
+}
