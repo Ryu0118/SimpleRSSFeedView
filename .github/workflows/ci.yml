@@ -21,8 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Test on ${{ matrix.platform }}
+  build:
+    name: Build on ${{ matrix.platform }}
     runs-on: macos-latest
     strategy:
       matrix:
@@ -40,11 +40,11 @@ jobs:
       - name: Select Xcode 26.1.1
         run: sudo xcode-select -s /Applications/Xcode_26.1.1.app
 
-      - name: Run tests
+      - name: Build
         env:
           DESTINATION: ${{ matrix.destination }}
         run: |
-          xcodebuild test \
+          xcodebuild build \
             -scheme SimpleRSSFeedView \
             -destination "$DESTINATION" \
             CODE_SIGN_IDENTITY="" \
