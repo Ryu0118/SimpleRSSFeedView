@@ -31,9 +31,9 @@ jobs:
           - platform: macOS
             destination: 'platform=macOS'
           - platform: iOS
-            destination: 'platform=iOS Simulator,name=iPhone 17 Pro'
+            destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.1'
           - platform: visionOS
-            destination: 'platform=visionOS Simulator,name=Apple Vision Pro'
+            destination: 'platform=visionOS Simulator,name=Apple Vision Pro,OS=26.1'
     steps:
       - uses: actions/checkout@v6
 
