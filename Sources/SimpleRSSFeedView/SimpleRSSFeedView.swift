@@ -13,6 +13,10 @@ import SwiftUI
 ///         .navigationTitle("Release Notes")
 /// }
 /// ```
+///
+/// To know which item was opened, close the article from the app,
+/// mark unread items, or localize the texts, pass the optional parameters of
+/// ``init(rssURL:urlSession:rssParser:strings:selection:isUnread:onOpenItem:)``.
 public struct SimpleRSSFeedView: View {
     private enum Const {
         static let listRowTopInset: CGFloat = 8
@@ -24,9 +28,13 @@ public struct SimpleRSSFeedView: View {
     private let rssURL: URL
     private let urlSession: URLSession
     private let rssParser: RSSParser
+    private let strings: SimpleRSSFeedViewStrings
+    private let externalSelection: Binding<URL?>?
+    private let isUnread: (URL) -> Bool
+    private let onOpenItem: (URL) -> Void
 
     @State private var loadingState: LoadingState<[RSSFeedItem]> = .idle
-    @State private var selectedURL: URL?
+    @State private var internalSelection: URL?
 
     /// Creates a new RSS feed view.
     ///
@@ -34,19 +42,35 @@ public struct SimpleRSSFeedView: View {
     ///   - rssURL: The URL of the RSS feed to display.
     ///   - urlSession: The URL session to use for network requests. Defaults to `.shared`.
     ///   - rssParser: The RSS parser to use. Defaults to a new `RSSParser()` instance.
+    ///   - strings: The texts to show. Defaults to ``SimpleRSSFeedViewStrings/english``.
+    ///   - selection: The URL of the item opened in the Safari sheet (iOS and visionOS).
+    ///     Pass a binding to own the sheet: set it to `nil` to close the sheet.
+    ///     Defaults to `nil`, which keeps the selection inside the view.
+    ///   - isUnread: Returns whether the item with the link is unread. Unread items show a badge.
+    ///     Defaults to treating every item as read (no badge).
+    ///   - onOpenItem: Called with the item's link when the user opens an item.
+    ///     Defaults to doing nothing.
     public init(
         rssURL: URL,
         urlSession: URLSession = .shared,
-        rssParser: RSSParser = RSSParser()
+        rssParser: RSSParser = RSSParser(),
+        strings: SimpleRSSFeedViewStrings = .english,
+        selection: Binding<URL?>? = nil,
+        isUnread: @escaping (URL) -> Bool = { _ in false },
+        onOpenItem: @escaping (URL) -> Void = { _ in }
     ) {
         self.rssURL = rssURL
         self.urlSession = urlSession
         self.rssParser = rssParser
+        self.strings = strings
+        externalSelection = selection
+        self.isUnread = isUnread
+        self.onOpenItem = onOpenItem
     }
 
     public var body: some View {
         List(loadingState.value ?? [], id: \.self) { item in
-            RSSFeedItemRow(item: item) {
+            RSSFeedItemRow(item: item, isUnread: isUnread(item.link), strings: strings) {
                 handleItemTap(url: item.link)
             }
             .listRowInsets(
@@ -104,8 +128,9 @@ public struct SimpleRSSFeedView: View {
     }
 
     private func handleItemTap(url: URL) {
+        onOpenItem(url)
         #if canImport(UIKit)
-            selectedURL = url
+            selectedURL.wrappedValue = url
         #else
             #if canImport(AppKit)
                 NSWorkspace.shared.open(url)
@@ -113,11 +138,16 @@ public struct SimpleRSSFeedView: View {
         #endif
     }
 
+    /// The selection owned by the app when it passed one, otherwise the view's own.
+    private var selectedURL: Binding<URL?> {
+        externalSelection ?? $internalSelection
+    }
+
     #if canImport(UIKit)
     private var selectedURLBinding: Binding<IdentifiableURL?> {
         Binding(
-            get: { selectedURL.map { IdentifiableURL(url: $0) } },
-            set: { selectedURL = $0?.url }
+            get: { selectedURL.wrappedValue.map { IdentifiableURL(url: $0) } },
+            set: { selectedURL.wrappedValue = $0?.url }
         )
     }
     #endif
@@ -126,11 +156,11 @@ public struct SimpleRSSFeedView: View {
     private func errorView(_ error: Error) -> some View {
         if #available(iOS 17.0, macOS 14.0, visionOS 1.0, *) {
             ContentUnavailableView {
-                Label("Failed to Load", systemImage: "exclamationmark.triangle")
+                Label(strings.loadFailedTitle, systemImage: "exclamationmark.triangle")
             } description: {
                 Text(error.localizedDescription)
             } actions: {
-                Button("Retry") {
+                Button(strings.retryButtonTitle) {
                     Task {
                         await fetchFeed()
                     }
@@ -138,12 +168,12 @@ public struct SimpleRSSFeedView: View {
             }
         } else {
             VStack(spacing: 12) {
-                Label("Failed to Load", systemImage: "exclamationmark.triangle")
+                Label(strings.loadFailedTitle, systemImage: "exclamationmark.triangle")
                     .font(.headline)
                 Text(error.localizedDescription)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Button("Retry") {
+                Button(strings.retryButtonTitle) {
                     Task {
                         await fetchFeed()
                     }
@@ -157,12 +187,21 @@ public struct SimpleRSSFeedView: View {
     private var emptyView: some View {
         if #available(iOS 17.0, macOS 14.0, visionOS 1.0, *) {
             ContentUnavailableView {
-                Label("No Items", systemImage: "doc.text")
+                Label(strings.emptyTitle, systemImage: "doc.text")
+            } description: {
+                if let emptyDescription = strings.emptyDescription {
+                    Text(emptyDescription)
+                }
             }
         } else {
-            VStack {
-                Label("No Items", systemImage: "doc.text")
+            VStack(spacing: 12) {
+                Label(strings.emptyTitle, systemImage: "doc.text")
                     .font(.headline)
+                if let emptyDescription = strings.emptyDescription {
+                    Text(emptyDescription)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding()
         }

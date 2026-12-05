@@ -12,9 +12,12 @@ struct RSSFeedItemRow: View {
         static let textContentSpacing: CGFloat = 6
         static let titleLineLimit: Int = 3
         static let descriptionLineLimit: Int = 2
+        static let unreadBadgeIconName = "sparkles"
     }
 
     let item: RSSFeedItem
+    let isUnread: Bool
+    let strings: SimpleRSSFeedViewStrings
     let onTap: () -> Void
 
     var body: some View {
@@ -52,6 +55,10 @@ struct RSSFeedItemRow: View {
     @ViewBuilder
     private var textContent: some View {
         VStack(alignment: .leading, spacing: Const.textContentSpacing) {
+            if isUnread {
+                unreadBadge
+            }
+
             Text(item.title)
                 .font(.headline)
                 .foregroundStyle(.primary)
@@ -73,5 +80,15 @@ struct RSSFeedItemRow: View {
             }
         }
         .padding(.top, Const.textContentTopPadding)
+    }
+
+    /// The badge shown on unread items: a sparkle and a short text, without a background.
+    /// VoiceOver reads ``SimpleRSSFeedViewStrings/unreadAccessibilityLabel`` instead of the text,
+    /// so the state is not told only by color.
+    private var unreadBadge: some View {
+        Label(strings.unreadBadgeTitle, systemImage: Const.unreadBadgeIconName)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tint)
+            .accessibilityLabel(strings.unreadAccessibilityLabel)
     }
 }
